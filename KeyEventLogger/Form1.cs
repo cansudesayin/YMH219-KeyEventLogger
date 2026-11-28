@@ -13,6 +13,8 @@ namespace KeyEventLogger
         private readonly Label lblDurum = new Label();
         private readonly TextBox txtDeneme = new TextBox();
         private readonly ListBox lstKayitlar = new ListBox();
+        private readonly Label lblToplam = new Label();
+        private readonly ListBox lstEnSik = new ListBox();
         private readonly StatusStrip durumCubugu = new StatusStrip();
         private readonly ToolStripStatusLabel lblBilgi = new ToolStripStatusLabel();
 
@@ -28,14 +30,15 @@ namespace KeyEventLogger
             KeyUp += Form1_KeyUp;
 
             DurumuGuncelle();
+            IstatistikleriGuncelle();
         }
 
         // Tüm kontrolleri kodla oluşturup yerleştirir
         private void ArayuzuOlustur()
         {
             Text = "Key Event Logger - YMH219";
-            ClientSize = new Size(820, 600);
-            MinimumSize = new Size(650, 450);
+            ClientSize = new Size(900, 620);
+            MinimumSize = new Size(720, 450);
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 10F);
 
@@ -91,6 +94,35 @@ namespace KeyEventLogger
             lstKayitlar.IntegralHeight = false;
             lstKayitlar.HorizontalScrollbar = true;
 
+            // ----- İstatistik paneli -----
+            lblToplam.AutoSize = true;
+            lblToplam.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            lblToplam.Margin = new Padding(3, 6, 3, 6);
+
+            Label lblEnSikBaslik = new Label { Text = "En sık kullanılan 5 tuş:", AutoSize = true };
+
+            lstEnSik.Dock = DockStyle.Fill;
+            lstEnSik.Font = new Font("Consolas", 10F);
+            lstEnSik.IntegralHeight = false;
+
+            TableLayoutPanel istatistikIc = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
+            istatistikIc.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            istatistikIc.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            istatistikIc.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            istatistikIc.Controls.Add(lblToplam, 0, 0);
+            istatistikIc.Controls.Add(lblEnSikBaslik, 0, 1);
+            istatistikIc.Controls.Add(lstEnSik, 0, 2);
+
+            GroupBox grpIstatistik = new GroupBox { Text = "İstatistikler", Dock = DockStyle.Fill };
+            grpIstatistik.Controls.Add(istatistikIc);
+
+            // Kayıt listesi (sol, %70) ve istatistikler (sağ, %30) yan yana
+            TableLayoutPanel altBolum = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0) };
+            altBolum.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 70F));
+            altBolum.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
+            altBolum.Controls.Add(lstKayitlar, 0, 0);
+            altBolum.Controls.Add(grpIstatistik, 1, 0);
+
             TableLayoutPanel ana = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -102,13 +134,13 @@ namespace KeyEventLogger
             ana.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));     // bilgilendirme metni
             ana.RowStyles.Add(new RowStyle(SizeType.AutoSize));          // "Deneme alanı" etiketi
             ana.RowStyles.Add(new RowStyle(SizeType.AutoSize));          // deneme kutusu
-            ana.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));     // kayıt listesi
+            ana.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));     // kayıtlar + istatistikler
 
             ana.Controls.Add(aracCubugu, 0, 0);
             ana.Controls.Add(lblUyari, 0, 1);
             ana.Controls.Add(lblDeneme, 0, 2);
             ana.Controls.Add(txtDeneme, 0, 3);
-            ana.Controls.Add(lstKayitlar, 0, 4);
+            ana.Controls.Add(altBolum, 0, 4);
 
             lblBilgi.Text = "Hazır. Kayda başlamak için Başlat'a basın.";
             durumCubugu.Items.Add(lblBilgi);
@@ -136,6 +168,7 @@ namespace KeyEventLogger
         {
             defter.Temizle();
             lstKayitlar.Items.Clear();
+            IstatistikleriGuncelle();
             Bilgi("Ekrandaki kayıtlar temizlendi.");
         }
 
@@ -191,7 +224,20 @@ namespace KeyEventLogger
         {
             lstKayitlar.Items.Add(kayit);
             lstKayitlar.TopIndex = lstKayitlar.Items.Count - 1;     // en son kayıt görünsün
+            IstatistikleriGuncelle();
             Bilgi($"Toplam kayıt: {defter.Kayitlar.Count}");
+        }
+
+        // Toplam tuş sayısını ve en sık kullanılan 5 tuşu günceller
+        private void IstatistikleriGuncelle()
+        {
+            lblToplam.Text = $"Toplam tuş basımı: {defter.ToplamTusBasimi}";
+
+            lstEnSik.BeginUpdate();
+            lstEnSik.Items.Clear();
+            foreach ((string tus, int adet) in defter.EnSikKullanilanlar(5))
+                lstEnSik.Items.Add($"{tus,-12} {adet,3} kez");
+            lstEnSik.EndUpdate();
         }
 
         // Kayıt durumuna göre göstergeyi, butonları ve pencere başlığını günceller
